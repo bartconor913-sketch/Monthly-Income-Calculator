@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>월 목표 매출 달성 판정기 (C형)</title>
+    <meta
+      name="description"
+      content="월 목표 매출, 현재 달성 매출, 추가 계약 매출을 입력해 예상 총 매출과 목표 달성 여부를 판정하는 계산기"
+    />
+    <meta property="og:title" content="월 목표 매출 달성 판정기 (C형)" />
+    <meta
+      property="og:description"
+      content="월 목표 매출, 현재 달성 매출, 추가 계약 매출을 입력해 예상 총 매출과 목표 달성 여부를 판정하는 계산기"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --bg-canvas: #f4f6f9;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f8fafc;
+        --border-hairline: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --accent-primary: #1d4ed8;
+        --accent-primary-hover: #1e40af;
+        --accent-ring: rgba(29, 78, 216, 0.16);
+        --status-success-text: #15803d;
+        --status-success-bg: #f0fdf4;
+        --status-success-border: #bbf7d0;
+        --status-warn-text: #b45309;
+        --status-warn-bg: #fffbeb;
+        --status-warn-border: #fde68a;
+        --status-danger-text: #b91c1c;
+        --status-danger-bg: #fef2f2;
+        --status-danger-border: #fecaca;
+        --radius-outer: 14px;
+        --radius-inner: 10px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family:
+          'Pretendard Variable',
+          'Pretendard',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Apple SD Gothic Neo',
+          'Noto Sans KR',
+          'Malgun Gothic',
+          sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Top Header Row: Mandatory Title & Creator Attribution */
+      .top-header {
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .top-header-inner {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .app-title {
+        margin: 0;
+        font-size: clamp(1rem, 2.2vw, 1.25rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      .creator-credit {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* Main Workspace */
+      .workspace {
+        flex: 1;
+        width: 100%;
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 36px 24px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .workspace-intro {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .workspace-heading {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+        text-wrap: balance;
+      }
+
+      .workspace-desc {
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+      }
+
+      .panel-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      .surface-card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-outer);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .section-title {
+        margin: 0 0 20px;
+        font-size: 1.0625rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--text-primary);
+      }
+
+      /* Form Inputs */
+      .calc-form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        flex: 1;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .field-label-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .field-label {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .field-hint {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .field-input {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 56px 10px 14px;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-primary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-inner);
+        transition:
+          border-color 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .field-input::placeholder {
+        font-weight: 400;
+        color: #94a3b8;
+      }
+
+      .field-input:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 3px var(--accent-ring);
+      }
+
+      .field-input.is-invalid {
+        border-color: var(--status-danger-text);
+      }
+
+      .field-input.is-invalid:focus {
+        box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
+      }
+
+      /* Hide number spinners for crisp financial input */
+      .field-input::-webkit-outer-spin-button,
+      .field-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      .field-input[type='number'] {
+        -moz-appearance: textfield;
+      }
+
+      .unit-suffix {
+        position: absolute;
+        right: 14px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .form-actions {
+        margin-top: auto;
+        padding-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .btn-primary {
+        flex: 1;
+        min-height: 46px;
+        padding: 11px 22px;
+        border: none;
+        border-radius: var(--radius-inner);
+        background-color: var(--accent-primary);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.96875rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn-primary:hover {
+        background-color: var(--accent-primary-hover);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.99);
+      }
+
+      .btn-primary:focus-visible,
+      .btn-secondary:focus-visible {
+        outline: 2px solid var(--accent-primary);
+        outline-offset: 2px;
+      }
+
+      .btn-secondary {
+        min-height: 46px;
+        padding: 11px 18px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-inner);
+        background-color: var(--bg-surface);
+        color: var(--text-secondary);
+        font-family: inherit;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+          color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn-secondary:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+
+      /* Result Area */
+      .result-panel {
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .result-empty {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 20px 0;
+        gap: 10px;
+        color: var(--text-muted);
+      }
+
+      .result-empty-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+
+      .result-empty-desc {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.6;
+      }
+
+      .error-banner {
+        padding: 16px 18px;
+        border-radius: var(--radius-inner);
+        background-color: var(--status-danger-bg);
+        border: 1px solid var(--status-danger-border);
+        color: var(--status-danger-text);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.96875rem;
+        font-weight: 600;
+      }
+
+      .result-content {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      .verdict-row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .metric-block {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .metric-label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .metric-value {
+        font-size: clamp(1.625rem, 3vw, 2.125rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-primary);
+        line-height: 1.15;
+      }
+
+      .verdict-block {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+        text-align: right;
+      }
+
+      .verdict-label {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+
+      .verdict-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        white-space: nowrap;
+      }
+
+      .verdict-success {
+        color: var(--status-success-text);
+        background-color: var(--status-success-bg);
+        border-color: var(--status-success-border);
+      }
+
+      .verdict-near {
+        color: var(--status-warn-text);
+        background-color: var(--status-warn-bg);
+        border-color: var(--status-warn-border);
+      }
+
+      .verdict-under {
+        color: var(--status-danger-text);
+        background-color: var(--status-danger-bg);
+        border-color: var(--status-danger-border);
+      }
+
+      .shortfall-notice {
+        padding: 13px 16px;
+        border-radius: var(--radius-inner);
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        font-size: 0.96875rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-primary);
+      }
+
+      .shortfall-notice.is-near {
+        color: var(--status-warn-text);
+        background-color: var(--status-warn-bg);
+        border-color: var(--status-warn-border);
+      }
+
+      .shortfall-notice.is-under {
+        color: var(--status-danger-text);
+        background-color: var(--status-danger-bg);
+        border-color: var(--status-danger-border);
+      }
+
+      /* Progress Bar */
+      .progress-section {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .progress-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-rate {
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .progress-track {
+        position: relative;
+        height: 12px;
+        border-radius: 6px;
+        background-color: #e2e8f0;
+        overflow: hidden;
+      }
+
+      .progress-bar-group {
+        display: flex;
+        height: 100%;
+        width: 100%;
+      }
+
+      .progress-fill-current {
+        height: 100%;
+        background-color: var(--accent-primary);
+        transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .progress-fill-extra {
+        height: 100%;
+        background-color: #60a5fa;
+        transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .threshold-mark {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 90%;
+        width: 2px;
+        background-color: rgba(15, 23, 42, 0.35);
+      }
+
+      .progress-legend {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      .legend-items {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .legend-swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+
+      /* Breakdown Table */
+      .breakdown-list {
+        margin: 0;
+        padding: 16px 0 0;
+        border-top: 1px solid var(--border-hairline);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .breakdown-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.9rem;
+      }
+
+      .breakdown-term {
+        color: var(--text-secondary);
+      }
+
+      .breakdown-val {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-primary);
+      }
+
+      /* Criteria Reference */
+      .criteria-strip {
+        padding-top: 14px;
+        border-top: 1px solid var(--border-hairline);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      .is-hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 820px) {
+        .panel-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .top-header-inner {
+          padding: 14px 16px;
+          gap: 12px;
+        }
+
+        .app-title {
+          font-size: 0.9375rem;
+        }
+
+        .creator-credit {
+          font-size: 0.84375rem;
+        }
+
+        .workspace {
+          padding: 24px 16px 36px;
+        }
+
+        .surface-card {
+          padding: 20px;
+        }
+
+        .verdict-row {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .verdict-block {
+          align-items: flex-start;
+          text-align: left;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="top-header-inner">
+          <h1 class="app-title">월 목표 매출 달성 판정기 (C형)</h1>
+          <span class="creator-credit">제작자: 권석우</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="workspace-intro" aria-label="도구 안내">
+          <h2 class="workspace-heading">월간 매출 목표 달성 예측 및 판정</h2>
+          <p class="workspace-desc">
+            월 목표 매출, 현재 달성 매출, 추가 계약 매출을 입력하고 계산하기를 누르면 예상 총 매출과 달성 판정 결과를 확인할 수 있습니다.
+          </p>
+        </section>
+
+        <div class="panel-grid">
+          <!-- Input Panel -->
+          <section class="surface-card" aria-labelledby="input-section-title">
+            <h3 id="input-section-title" class="section-title">매출 항목 입력</h3>
+
+            <form id="sales-form" class="calc-form" novalidate>
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label class="field-label" for="target-sales">월 목표 매출</label>
+                  <span class="field-hint">0 이상의 숫자</span>
+                </div>
+                <div class="input-wrap">
+                  <input
+                    id="target-sales"
+                    name="targetSales"
+                    class="field-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="any"
+                    placeholder="예: 5000"
+                    autocomplete="off"
+                  />
+                  <span class="unit-suffix" aria-hidden="true">만원</span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label class="field-label" for="current-sales">현재 달성 매출</label>
+                  <span class="field-hint">0 이상의 숫자</span>
+                </div>
+                <div class="input-wrap">
+                  <input
+                    id="current-sales"
+                    name="currentSales"
+                    class="field-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="any"
+                    placeholder="예: 3200"
+                    autocomplete="off"
+                  />
+                  <span class="unit-suffix" aria-hidden="true">만원</span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label class="field-label" for="extra-sales">추가 계약 매출</label>
+                  <span class="field-hint">0 이상의 숫자</span>
+                </div>
+                <div class="input-wrap">
+                  <input
+                    id="extra-sales"
+                    name="extraSales"
+                    class="field-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="any"
+                    placeholder="예: 1400"
+                    autocomplete="off"
+                  />
+                  <span class="unit-suffix" aria-hidden="true">만원</span>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="calculate-btn" class="btn-primary">계산하기</button>
+                <button type="button" id="reset-btn" class="btn-secondary">초기화</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Result Panel -->
+          <section class="surface-card result-panel" aria-labelledby="result-section-title" aria-live="polite">
+            <div>
+              <h3 id="result-section-title" class="section-title">계산 및 판정 결과</h3>
+
+              <!-- Initial Empty State -->
+              <div id="result-empty" class="result-empty">
+                <p class="result-empty-title">아직 계산된 결과가 없습니다.</p>
+                <p class="result-empty-desc">
+                  왼쪽 입력칸 3개에 매출 금액(만원)을 입력한 뒤 <strong>계산하기</strong> 버튼을 눌러 주세요.
+                </p>
+              </div>
+
+              <!-- Validation Error State -->
+              <div id="result-error" class="error-banner is-hidden" role="alert">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span id="error-message">값을 확인해 주세요</span>
+              </div>
+
+              <!-- Calculated Output State -->
+              <div id="result-content" class="result-content is-hidden">
+                <div class="verdict-row">
+                  <div class="metric-block">
+                    <span class="metric-label">예상 총 매출</span>
+                    <span id="expected-total" class="metric-value">0만원</span>
+                  </div>
+
+                  <div class="verdict-block">
+                    <span class="verdict-label">달성 판정</span>
+                    <span id="verdict-badge" class="verdict-value">목표달성</span>
+                  </div>
+                </div>
+
+                <div id="shortfall-box" class="shortfall-notice is-hidden"></div>
+
+                <div class="progress-section">
+                  <div class="progress-header">
+                    <span>목표 대비 달성률</span>
+                    <span id="achievement-rate" class="progress-rate">0%</span>
+                  </div>
+                  <div class="progress-track" aria-hidden="true">
+                    <div class="progress-bar-group">
+                      <div id="bar-current" class="progress-fill-current" style="width: 0%"></div>
+                      <div id="bar-extra" class="progress-fill-extra" style="width: 0%"></div>
+                    </div>
+                    <div class="threshold-mark" title="목표 근접 기준 (90%)"></div>
+                  </div>
+                  <div class="progress-legend">
+                    <div class="legend-items">
+                      <span class="legend-item">
+                        <span class="legend-swatch" style="background-color: #1d4ed8"></span>
+                        현재 달성 매출
+                      </span>
+                      <span class="legend-item">
+                        <span class="legend-swatch" style="background-color: #60a5fa"></span>
+                        추가 계약 매출
+                      </span>
+                    </div>
+                    <span>근접 기준 90%</span>
+                  </div>
+                </div>
+
+                <dl class="breakdown-list">
+                  <div class="breakdown-row">
+                    <dt class="breakdown-term">월 목표 매출</dt>
+                    <dd id="summary-target" class="breakdown-val">0만원</dd>
+                  </div>
+                  <div class="breakdown-row">
+                    <dt class="breakdown-term">현재 달성 매출</dt>
+                    <dd id="summary-current" class="breakdown-val">0만원</dd>
+                  </div>
+                  <div class="breakdown-row">
+                    <dt class="breakdown-term">추가 계약 매출</dt>
+                    <dd id="summary-extra" class="breakdown-val">0만원</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <div class="criteria-strip">
+              <span>목표달성: 예상 총 매출 &ge; 월 목표</span>
+              <span>·</span>
+              <span>목표 근접: 월 목표의 90% 이상</span>
+              <span>·</span>
+              <span>목표 미달: 월 목표의 90% 미만</span>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        const form = document.getElementById('sales-form');
+        const targetInput = document.getElementById('target-sales');
+        const currentInput = document.getElementById('current-sales');
+        const extraInput = document.getElementById('extra-sales');
+        const resetBtn = document.getElementById('reset-btn');
+
+        const resultEmpty = document.getElementById('result-empty');
+        const resultError = document.getElementById('result-error');
+        const errorMessage = document.getElementById('error-message');
+        const resultContent = document.getElementById('result-content');
+
+        const expectedTotalEl = document.getElementById('expected-total');
+        const verdictBadgeEl = document.getElementById('verdict-badge');
+        const shortfallBoxEl = document.getElementById('shortfall-box');
+        const achievementRateEl = document.getElementById('achievement-rate');
+        const barCurrentEl = document.getElementById('bar-current');
+        const barExtraEl = document.getElementById('bar-extra');
+
+        const summaryTargetEl = document.getElementById('summary-target');
+        const summaryCurrentEl = document.getElementById('summary-current');
+        const summaryExtraEl = document.getElementById('summary-extra');
+
+        const inputs = [targetInput, currentInput, extraInput];
+
+        function formatAmount(value) {
+          const rounded = Math.round(value * 100) / 100;
+          return rounded.toLocaleString('ko-KR', {
+            maximumFractionDigits: 2,
+          });
+        }
+
+        function parseValidNonNegative(inputEl) {
+          const raw = inputEl.value.trim();
+          if (raw === '') {
+            return { valid: false, value: NaN };
+          }
+          const num = Number(raw);
+          if (!Number.isFinite(num) || num < 0) {
+            return { valid: false, value: NaN };
+          }
+          return { valid: true, value: num };
+        }
+
+        function clearInvalidHighlights() {
+          inputs.forEach((el) => el.classList.remove('is-invalid'));
+        }
+
+        function showValidationError() {
+          resultEmpty.classList.add('is-hidden');
+          resultContent.classList.add('is-hidden');
+          errorMessage.textContent = '값을 확인해 주세요';
+          resultError.classList.remove('is-hidden');
+        }
+
+        function calculateAndRender(event) {
+          if (event) {
+            event.preventDefault();
+          }
+
+          clearInvalidHighlights();
+
+          const parsedTarget = parseValidNonNegative(targetInput);
+          const parsedCurrent = parseValidNonNegative(currentInput);
+          const parsedExtra = parseValidNonNegative(extraInput);
+
+          let hasError = false;
+          if (!parsedTarget.valid) {
+            targetInput.classList.add('is-invalid');
+            hasError = true;
+          }
+          if (!parsedCurrent.valid) {
+            currentInput.classList.add('is-invalid');
+            hasError = true;
+          }
+          if (!parsedExtra.valid) {
+            extraInput.classList.add('is-invalid');
+            hasError = true;
+          }
+
+          if (hasError) {
+            showValidationError();
+            return;
+          }
+
+          const target = parsedTarget.value;
+          const current = parsedCurrent.value;
+          const extra = parsedExtra.value;
+
+          const expectedTotal = Math.round((current + extra) * 10000) / 10000;
+          const shortfall = Math.round((target - expectedTotal) * 10000) / 10000;
+
+          let verdict = '';
+          let verdictClass = '';
+
+          if (expectedTotal >= target) {
+            verdict = '목표달성';
+            verdictClass = 'verdict-success';
+          } else if (expectedTotal * 10 >= target * 9) {
+            verdict = '목표 근접';
+            verdictClass = 'verdict-near';
+          } else {
+            verdict = '목표 미달';
+            verdictClass = 'verdict-under';
+          }
+
+          resultEmpty.classList.add('is-hidden');
+          resultError.classList.add('is-hidden');
+          resultContent.classList.remove('is-hidden');
+
+          expectedTotalEl.textContent = `${formatAmount(expectedTotal)}만원`;
+          verdictBadgeEl.textContent = verdict;
+          verdictBadgeEl.className = `verdict-value ${verdictClass}`;
+
+          if (verdict === '목표달성') {
+            shortfallBoxEl.classList.add('is-hidden');
+            shortfallBoxEl.textContent = '';
+            shortfallBoxEl.className = 'shortfall-notice is-hidden';
+          } else {
+            shortfallBoxEl.textContent = `목표까지 ${formatAmount(shortfall)}만원 부족`;
+            shortfallBoxEl.className =
+              verdict === '목표 근접'
+                ? 'shortfall-notice is-near'
+                : 'shortfall-notice is-under';
+          }
+
+          let ratePercent = 0;
+          let currentBarPct = 0;
+          let extraBarPct = 0;
+
+          if (target === 0) {
+            ratePercent = 100;
+            currentBarPct = current > 0 || extra === 0 ? 100 : 0;
+            extraBarPct = current === 0 && extra > 0 ? 100 : 0;
+          } else {
+            ratePercent = (expectedTotal / target) * 100;
+            const cappedCurrent = Math.min(current, target);
+            currentBarPct = (cappedCurrent / target) * 100;
+            const remainingSpace = Math.max(0, 100 - currentBarPct);
+            extraBarPct = Math.min((extra / target) * 100, remainingSpace);
+          }
+
+          achievementRateEl.textContent = `${(Math.round(ratePercent * 10) / 10).toLocaleString('ko-KR')}%`;
+          barCurrentEl.style.width = `${currentBarPct}%`;
+          barExtraEl.style.width = `${extraBarPct}%`;
+
+          summaryTargetEl.textContent = `${formatAmount(target)}만원`;
+          summaryCurrentEl.textContent = `${formatAmount(current)}만원`;
+          summaryExtraEl.textContent = `${formatAmount(extra)}만원`;
+        }
+
+        function resetCalculator() {
+          form.reset();
+          clearInvalidHighlights();
+          resultError.classList.add('is-hidden');
+          resultContent.classList.add('is-hidden');
+          resultEmpty.classList.remove('is-hidden');
+          shortfallBoxEl.classList.add('is-hidden');
+          shortfallBoxEl.textContent = '';
+          targetInput.focus();
+        }
+
+        inputs.forEach((inputEl) => {
+          inputEl.addEventListener('input', () => {
+            inputEl.classList.remove('is-invalid');
+          });
+        });
+
+        form.addEventListener('submit', calculateAndRender);
+        resetBtn.addEventListener('click', resetCalculator);
+      })();
+    </script>
+  </body>
+</html>
+
+
